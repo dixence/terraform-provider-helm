@@ -258,13 +258,16 @@ func getLiveResources(ctx context.Context, r *release.Release, m *Meta) (map[str
 	return cleaned, diags
 }
 
-func getDryRunResources(ctx context.Context, r *release.Release, m *Meta) (map[string]string, diag.Diagnostics) {
+// getDryRunResources asks the cluster what each resource of a release would become. It returns false when
+// the cluster could not tell for one of them: a dry run in a namespace the apply has yet to create answers
+// NotFound.
+func getDryRunResources(ctx context.Context, r *release.Release, m *Meta) (map[string]string, bool, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	actionConfig, err := m.GetHelmConfiguration(ctx, r.Namespace)
 	if err != nil {
 		diags.AddError("Helm Config Error", err.Error())
-		return nil, diags
+		return nil, false, diags
 	}
 	ioStreams := genericiooptions.IOStreams{
 		In:     os.Stdin,
@@ -276,6 +279,7 @@ func getDryRunResources(ctx context.Context, r *release.Release, m *Meta) (map[s
 		fieldManager = filepath.Base(os.Args[0])
 	}
 
+	complete := true
 	rawResources, resDiags := mapResources(ctx, actionConfig, r, func(i *resource.Info) (runtime.Object, error) {
 		info := &diff.InfoObject{
 			LocalObj:        i.Object,
@@ -287,11 +291,15 @@ func getDryRunResources(ctx context.Context, r *release.Release, m *Meta) (map[s
 			ForceConflicts:  true,
 			IOStreams:       ioStreams,
 		}
-		return info.Merged()
+		merged, err := info.Merged()
+		if apierrors.IsNotFound(err) {
+			complete = false
+		}
+		return merged, err
 	})
 	diags.Append(resDiags...)
 	if resDiags.HasError() {
-		return rawResources, diags
+		return rawResources, false, diags
 	}
 	cleaned := make(map[string]string, len(rawResources))
 	for k, v := range rawResources {
@@ -308,5 +316,5 @@ func getDryRunResources(ctx context.Context, r *release.Release, m *Meta) (map[s
 		}
 	}
 
-	return cleaned, diags
+	return cleaned, complete, diags
 }
