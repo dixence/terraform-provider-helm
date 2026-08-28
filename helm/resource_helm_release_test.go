@@ -2052,6 +2052,46 @@ func TestAccResourceRelease_manifestUnknownValues(t *testing.T) {
 	})
 }
 
+func TestAccResourceRelease_manifestNewNamespace(t *testing.T) {
+	if !accTest {
+		t.Skip("TF_ACC=1 not set")
+	}
+	name := randName("newns")
+	defer deleteNamespace(t, name)
+
+	// NOTE the release creates its own namespace, so the dry run of its resources finds none at plan
+	// time: applying must not produce an inconsistent result error, and must leave nothing to plan
+	config := fmt.Sprintf(`
+provider "helm" {
+  experiments = {
+    manifest = true
+  }
+}
+
+resource "helm_release" "test" {
+  name             = %[1]q
+  namespace        = %[1]q
+  create_namespace = true
+  repository       = %[2]q
+  chart            = "test-chart"
+  version          = "1.2.3"
+}
+`, name, testRepositoryURL)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check:  resource.TestCheckResourceAttr("helm_release.test", "metadata.namespace", name),
+			},
+			{
+				Config:   config,
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
 func TestAccResourceRelease_set_list_chart(t *testing.T) {
 	name := randName("helm-setlist-chart")
 	namespace := createRandomNamespace(t)

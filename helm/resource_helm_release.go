@@ -2119,12 +2119,12 @@ func (r *HelmRelease) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 			}
 			manifest := redactSensitiveValues(string(jsonManifest), valuesMap)
 			plan.Manifest = types.StringValue(manifest)
-			resources, resDiags := getDryRunResources(ctx, dry, meta)
+			resources, complete, resDiags := getDryRunResources(ctx, dry, meta)
 			resp.Diagnostics.Append(resDiags...)
 			if resp.Diagnostics.HasError() {
 				return
 			}
-			plan.Resources, diags = types.MapValueFrom(ctx, types.StringType, resources)
+			plan.Resources, diags = plannedResources(ctx, resources, complete)
 			resp.Diagnostics.Append(diags...)
 			resp.Plan.Set(ctx, &plan)
 			return
@@ -2207,13 +2207,13 @@ func (r *HelmRelease) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 		}
 		manifest := redactSensitiveValues(string(jsonManifest), valuesMap)
 		plan.Manifest = types.StringValue(manifest)
-		resources, resDiags := getDryRunResources(ctx, dry, meta)
+		resources, complete, resDiags := getDryRunResources(ctx, dry, meta)
 		resp.Diagnostics.Append(resDiags...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
 
-		plan.Resources, diags = types.MapValueFrom(ctx, types.StringType, resources)
+		plan.Resources, diags = plannedResources(ctx, resources, complete)
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -2496,6 +2496,15 @@ func parseImportIdentifier(id string) (string, string, error) {
 	}
 
 	return parts[0], parts[1], nil
+}
+
+// plannedResources is what a plan says of the resources: a map that lacks one would promise the apply adds
+// none, so an incomplete one is unknown.
+func plannedResources(ctx context.Context, resources map[string]string, complete bool) (types.Map, diag.Diagnostics) {
+	if !complete {
+		return types.MapUnknown(types.StringType), nil
+	}
+	return types.MapValueFrom(ctx, types.StringType, resources)
 }
 
 // returns true if any values, set_list, set, set_sensitive are unknown
