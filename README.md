@@ -4,6 +4,11 @@
 
 # Helm Provider for Terraform [![Actions Status](https://github.com/hashicorp/terraform-provider-helm/workflows/tests/badge.svg)](https://github.com/hashicorp/terraform-provider-helm/actions)[![GitHub tag (latest SemVer)](https://img.shields.io/github/v/tag/hashicorp/terraform-provider-helm?label=release)](https://github.com/hashicorp/terraform-provider-helm/releases)[![license](https://img.shields.io/github/license/hashicorp/terraform-provider-helm.svg)]()[![Go Report Card](https://goreportcard.com/badge/github.com/hashicorp/terraform-provider-helm)](https://goreportcard.com/report/github.com/hashicorp/terraform-provider-helm)
 
+> [!IMPORTANT]
+> **This is Dixence's version of the [Helm provider](https://github.com/hashicorp/terraform-provider-helm), a fork maintained automatically.** Each tag is upstream's release with our fixes on top, one commit each, and nothing else: [the fixes](https://github.com/dixence/terraform-provider-helm/commits/main), and [how to switch to it and back](/dixence/README.md).
+>
+> Each new stable upstream release gets its tag here once the fixes apply on it, until upstream carries them.
+
 
 - [Documentation](https://www.terraform.io/docs/providers/helm/index.html)
 - [#terraform-providers in Kubernetes Slack](https://kubernetes.slack.com/messages/CJY6ATQH4) ([Sign up here](http://slack.k8s.io/))
